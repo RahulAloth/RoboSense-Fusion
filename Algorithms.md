@@ -71,3 +71,102 @@ Occupancy and free space.
 Clustering and tracking.
 Replay on a real dataset or your own radar log.
 
+Prompt: 
+You are helping me build RoboSense-Fusion: a modern C++17 / ROS 2 perception
+engine (LiDAR, camera, radar, IMU) for a mobile robot, prototyped on a PC with
+the nuScenes dataset and later portable to Jetson / DRIVE Orin.
+
+GROUND RULES
+- Clean-room project. Use only public, textbook methods (Kalman/EKF, CTRV,
+  DBSCAN/Euclidean clustering, RANSAC ground fitting, Mahalanobis gating,
+  Hungarian assignment, log-odds occupancy grids). Do not use or reproduce any
+  proprietary or employer code, names, thresholds or calibration values.
+- For each module, add a short design note (docs/design/<module>.md): purpose,
+  inputs/outputs, public source of the method, parameters, test plan.
+- Sensor-agnostic core: the tracking library has no ROS and no nuScenes
+  dependency. ROS 2 nodes are thin wrappers. Only the dataset player knows
+  about nuScenes.
+- Eigen with fixed-size matrices in hot paths, no dynamic allocation in the
+  per-frame loop, all tunables in YAML, unit tests (GoogleTest) for every
+  core function, colcon build with warnings as errors.
+- Work in phases. At the end of each phase: list what you built, how to run
+  and test it, and what you assumed. Then STOP and wait for my approval.
+  Never start the next phase on your own.
+- Ask me before assuming anything that changes the architecture. State any
+  other assumption in one line and continue.
+
+TARGET
+- Ubuntu 22.04 + ROS 2 Humble (tell me if another distro is better).
+- Repo layout: rsf_core (pure C++ library), rsf_msgs, rsf_nodes (ROS 2),
+  rsf_dataset_player (Python node), rsf_bringup (launch + YAML), docs/, tools/.
+
+PHASES
+
+Phase 0 - Setup
+- Workspace, CMake/colcon, CI-style script that builds and runs tests,
+  clang-format, README. Instructions to download nuScenes v1.0-mini and the
+  CAN bus expansion into data/ (do not commit data).
+
+Phase 1 - Dataset player (rsf_dataset_player)
+- Python node using nuscenes-devkit that replays scenes in timestamp order.
+- Publish /clock and use sim time everywhere.
+- Publish: LiDAR as sensor_msgs/PointCloud2, each radar as PointCloud2 (x, y, z,
+  velocity components, RCS or SNR fields as available), cameras as Image +
+  CameraInfo, IMU/vehicle signals from the CAN bus as sensor_msgs/Imu and
+  odometry, ego pose and sensor extrinsics via TF (map -> base_link -> sensors).
+- Parameters: scene name, playback rate, loop, which sensors to publish.
+- Also publish ground-truth boxes as a visualisation marker topic.
+- Deliver an RViz config and a check script that prints topic rates and TF
+  consistency. Stop for approval.
+
+Phase 2 - Core types and utilities (rsf_core)
+- Detection, Track, Box, TrackState, covariance helpers, angle wrapping,
+  coordinate transforms, timestamps. Unit tests. Stop for approval.
+
+Phase 3 - LiDAR front end
+- Ego-motion compensation using the dataset pose (interface so that LiDAR
+  odometry can replace it later), scan de-skew if feasible.
+- Ground segmentation (RANSAC plane or zone-based), then non-ground points.
+- Free space: polar free-space map and a 2D log-odds occupancy grid with
+  ray casting, confidence, and treatment of unknown/shadow cells.
+- Euclidean or range-image clustering, one cluster per object.
+- Publish: ground points, non-ground points, free-space grid, clusters.
+- Test on mini scenes, show results in RViz. Stop for approval.
+
+Phase 4 - Tracking
+- Box fitting per cluster (L-shape or min-area rectangle).
+- Motion models: CV and CTRV behind a MotionModel interface; later IMM.
+- MeasurementModel interface (h, Jacobian, R) so LiDAR, radar and camera plug in.
+- Gating (Mahalanobis) + Hungarian association.
+- Track management: birth, confirmation (M-of-N or existence probability),
+  coasting, deletion.
+- Reference point / extent handling for boxes.
+- Output tracks with covariance and existence score. Stop for approval.
+
+Phase 5 - Stationary vs moving
+- Decide per track from ego-compensated velocity and its uncertainty over
+  several frames, with an explicit "unknown" state.
+- Add radar velocity (Doppler or velocity fields) as an extra measurement and
+  as a cross-check, plus scan differencing on the occupancy grid.
+- Report the effect of ego-pose error on the decision (use dataset pose vs
+  my own IMU/odometry estimate). Stop for approval.
+
+Phase 6 - Camera
+- Project LiDAR clusters into images with the calibration, attach a class from
+  a pretrained 2D detector or segmentation model (late fusion), and use it to
+  confirm or reject tracks. Keep the model behind an interface. Stop for approval.
+
+Phase 7 - Evaluation
+- Script using the nuScenes devkit to compute tracking metrics (AMOTA/MOTA)
+  and a stationary-vs-moving accuracy report against ground truth.
+  Produce a results table and plots. Stop for approval.
+
+Phase 8 - Portability
+- Profile per-stage latency, remove avoidable allocations, list what is
+  needed for Jetson / Orin (CUDA candidates, memory layout, determinism).
+  Do not port yet; give me a plan.
+
+START
+Begin with Phase 0 only. First ask me up to 5 questions that you need
+answered (ROS distro, Python/C++ split, GPU availability, nuScenes access,
+visualisation preference), then proceed.
