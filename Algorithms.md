@@ -170,3 +170,34 @@ START
 Begin with Phase 0 only. First ask me up to 5 questions that you need
 answered (ROS distro, Python/C++ split, GPU availability, nuScenes access,
 visualisation preference), then proceed.
+
+
+VISUALIZATION (applies to every phase)
+- Each node publishes visualization topics alongside its data: this is part of
+  "done" for every phase, not an extra.
+- Keep it separate from the core: rsf_core has no visualization code. A
+  rsf_viz package converts core outputs into ROS 2 messages.
+- Use standard messages only (visualization_msgs/MarkerArray, nav_msgs/
+  OccupancyGrid, sensor_msgs/PointCloud2 with colour/intensity fields,
+  sensor_msgs/Image), so RViz2 works out of the box. Foxglove Studio should also
+  work through foxglove_bridge.
+- Provide one RViz config per phase in rsf_bringup/rviz/, plus one combined
+  config (rsf_all.rviz) that loads everything.
+- Required views:
+  1. Raw sensors: LiDAR, radar (colour by velocity), camera images.
+  2. Ground vs non-ground points (two colours).
+  3. Free-space grid (free / occupied / unknown in distinct colours).
+  4. Clusters and fitted boxes.
+  5. Tracks: box, ID, velocity arrow, covariance ellipse, existence score,
+     and a short history trail. Colour by state: stationary, moving, unknown.
+  6. Ground-truth boxes in a different colour, so errors are visible.
+  7. Camera overlay: projected LiDAR points and track boxes on the image,
+     with class labels.
+- Make every layer switchable with a launch argument or parameter, and keep
+  per-frame cost low (publish only when someone subscribes).
+- Add an offline report in Phase 7: matplotlib plots (trajectories, error vs
+  time, confusion matrix for stationary/moving) saved to docs/results/.
+- Add a "visualization check" to each phase's deliverables: a screenshot or
+  short description of what I should see in RViz.
+
+  
