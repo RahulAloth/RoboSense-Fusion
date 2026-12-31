@@ -1,0 +1,64 @@
+{
+  "dataset": "/home/rahul/RoboSense-Fusion/data/nuscenes",
+  "metadata": "/home/rahul/RoboSense-Fusion/data/nuscenes/v1.0-mini/sample_data.json",
+  "source_format": "5 little-endian float32 values per point",
+  "record_bytes": 20,
+  "total_records": 3935,
+  "validated_records": 3935,
+  "total_points": 136627168,
+  "errors": 0,
+  "fields": {
+    "x": {
+      "min": -104.03880310058594,
+      "max": 105.12046813964844,
+      "nonfinite": 0,
+      "noninteger": 136627100,
+      "outside_uint8": 70731514,
+      "outside_uint16": 70731514,
+      "lossless_uint8": false,
+      "lossless_uint16": false
+    },
+    "y": {
+      "min": -105.20420837402344,
+      "max": 104.7584457397461,
+      "nonfinite": 0,
+      "noninteger": 136627100,
+      "outside_uint8": 76355134,
+      "outside_uint16": 76355134,
+      "lossless_uint8": false,
+      "lossless_uint16": false
+    },
+    "z": {
+      "min": -52.601654052734375,
+      "max": 19.536699295043945,
+      "nonfinite": 0,
+      "noninteger": 136627149,
+      "outside_uint8": 108617703,
+      "outside_uint16": 108617703,
+      "lossless_uint8": false,
+      "lossless_uint16": false
+    },
+    "intensity": {
+      "min": 0.0,
+      "max": 255.0,
+      "nonfinite": 0,
+      "noninteger": 0,
+      "outside_uint8": 0,
+      "outside_uint16": 0,
+      "lossless_uint8": true,
+      "lossless_uint16": true
+    },
+    "ring": {
+      "min": 0.0,
+      "max": 31.0,
+      "nonfinite": 0,
+      "noninteger": 0,
+      "outside_uint8": 0,
+      "outside_uint16": 0,
+      "lossless_uint8": true,
+      "lossless_uint16": true
+    }
+  },
+  "failures": [],
+  "note": "Lossless integer flags test numeric values, not original float32 bit patterns. Changing PointCloud2 types requires conversion and consumer compatibility checks."
+}
